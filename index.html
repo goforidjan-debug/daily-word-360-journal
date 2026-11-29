@@ -470,6 +470,12 @@
       }
       /* Debug handle (harmless in production). */
       window.__dwj = { get install() { var b = document.getElementById("installBtn"); return { available: !!deferredInstallPrompt, installed: isAppInstalled(), buttonVisible: !!(b && !b.classList.contains("hidden")) }; } };
+      /* Service worker (2026-11-29): Chrome only fires beforeinstallprompt
+         when the app has a service worker — without it the Install button
+         never appears. sw.js caches nothing; registration is silent on failure. */
+      if ("serviceWorker" in navigator) {
+        try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (err) {}
+      }
       var IC = {
         flame: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.15em"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>',
         lock: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>',
