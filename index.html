@@ -490,7 +490,7 @@
       }
       function installGuideText() {
         if (isIOSDevice()) return "On iPhone: tap Share, then Add to Home Screen.";
-        return "Tap the \u22ee menu, choose Open in Chrome, then tap the green Install button.";
+        return "Tap the three menu dots at the top of this small browser, then tap Open in Chrome. When the app opens in Chrome, tap the green Install button to install it.";
       }
       function updateInstallGuide() {
         var g = document.getElementById("installGuide");
@@ -2037,7 +2037,7 @@
         html += '<div style="display:flex;justify-content:center;margin-top:0.75rem"><button type="button" class="install-btn hidden" id="installBtn">' +
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>' +
           'Install app</button></div>';
-        html += '<div class="card hidden" id="installGuide" style="margin-top:0.75rem;border-left:4px solid var(--gold)"><div style="display:flex;gap:0.5rem;align-items:flex-start"><div style="flex:1"><p style="margin:0;font-weight:700">Put this app on your home screen</p><p id="installGuideText" style="margin:0.25rem 0 0">' + esc(installGuideText()) + '</p></div><button type="button" id="installGuideDismiss" aria-label="Dismiss" style="background:none;border:0;font-size:1.25rem;line-height:1;color:var(--dim);cursor:pointer;padding:0 0.25rem">\u00d7</button></div></div>';
+        html += '<div class="card hidden" id="installGuide" style="margin-top:0.75rem;border-left:4px solid var(--gold)"><div style="display:flex;gap:0.5rem;align-items:flex-start"><div style="flex:1"><p style="margin:0;font-weight:700">Install Guide</p><p id="installGuideText" style="margin:0.25rem 0 0">' + esc(installGuideText()) + '</p></div><button type="button" id="installGuideDismiss" aria-label="Dismiss" style="background:none;border:0;font-size:1.25rem;line-height:1;color:var(--dim);cursor:pointer;padding:0 0.25rem">\u00d7</button></div></div>';
 
         html += '<section class="card panel-blue" aria-label="Today&rsquo;s verse"><p class="label">Today&rsquo;s verse</p>' +
           '<blockquote style="margin:0.5rem 0 0;font-size:1.25rem;line-height:1.5">&ldquo;' + esc(chosenVerse.text) + '&rdquo;</blockquote>' +
