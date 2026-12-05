@@ -783,6 +783,94 @@
       }
       loadJournal();
 
+      /* ---- remember where the reader was ----
+         A refresh used to drop the reader back on Home, even from
+         inside a library prayer or a journal entry. The current view
+         — tab, prayer-flow screen, More section, open library item,
+         and the day being viewed — is saved on every navigation
+         change in its own localStorage key (never inside the
+         journal-data state), and restored on boot, under the splash,
+         so the saved view is what the splash reveals. This app has
+         no deep links, so nothing takes precedence over the restore.
+         A saved view that no longer exists (a library item that was
+         removed, a bad date) falls back to Home. */
+      var VIEW_KEY = "dw360-journal-view-v1";
+      var VIEW_TABS = ["home", "today", "library", "calendar", "more"];
+      var VIEW_SCREENS = [null, "timer", "mood-before", "mood-after", "mood-done"];
+      var VIEW_MORE = [null, "prayers", "weekly", "focus"];
+      function saveView() {
+        try {
+          localStorage.setItem(VIEW_KEY, JSON.stringify({
+            tab: state.tab,
+            screen: state.screen,
+            moreView: state.moreView,
+            libDetail: state.libDetail,
+            libCat: state.libCat,
+            selectedDate: state.selectedDate,
+            followToday: state.followToday,
+            returnTab: state.returnTab,
+            calCursor: state.calCursor
+          }));
+        } catch (e) { /* private mode: the app still works, it just forgets the view */ }
+      }
+      function loadView() {
+        try {
+          var raw = localStorage.getItem(VIEW_KEY);
+          if (!raw) return null;
+          var v = JSON.parse(raw);
+          if (!v || typeof v !== "object") return null;
+          return v;
+        } catch (e) { return null; }
+      }
+      function libDetailExists(d) {
+        if (!d || typeof d !== "object") return false;
+        if (d.kind === "prompt") return typeof d.n === "number" && d.n >= 1 && d.n <= PROMPTS.length;
+        if (d.kind === "cat") {
+          var c = PROMPT_CATEGORIES[d.ci];
+          return !!c && Array.isArray(c.items) && typeof c.items[d.ii] === "string";
+        }
+        return false;
+      }
+      function isValidDateKey(k) {
+        if (typeof k !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return false;
+        var d = parseKey(k);
+        return !isNaN(d.getTime()) && dateKey(d) === k;
+      }
+      function restoreView() {
+        var v = loadView();
+        if (!v) { saveView(); return; }
+        var tab = VIEW_TABS.indexOf(v.tab) === -1 ? "home" : v.tab;
+        var screen = VIEW_SCREENS.indexOf(v.screen) === -1 ? null : v.screen;
+        /* A More section or library item only belongs to its own tab —
+           anything else in the saved view is stale, so it is dropped. */
+        var moreView = (tab === "more" && VIEW_MORE.indexOf(v.moreView) !== -1) ? v.moreView : null;
+        var libDetail = (tab === "library" && libDetailExists(v.libDetail)) ? v.libDetail : null;
+        var libCat = null;
+        if (tab === "library" && typeof v.libCat === "number" && PROMPT_CATEGORIES[v.libCat]) libCat = v.libCat;
+        var selectedDate = isValidDateKey(v.selectedDate) ? v.selectedDate : todayKey();
+        var followToday = v.followToday === true;
+        if (followToday) selectedDate = todayKey();
+        state.tab = tab;
+        state.screen = screen;
+        state.moreView = moreView;
+        state.libDetail = libDetail;
+        state.libCat = libCat;
+        state.selectedDate = selectedDate;
+        state.followToday = followToday;
+        state.returnTab = VIEW_TABS.indexOf(v.returnTab) === -1 ? "home" : v.returnTab;
+        /* Derived cursors follow the restored day. */
+        var d = parseKey(selectedDate);
+        state.calCursor = { y: d.getFullYear(), m: d.getMonth() };
+        state.weekStart = mondayOf(selectedDate);
+        /* A restored calendar month the reader had paged to (without
+           picking a day) wins over the day's own month. */
+        if (tab === "calendar" && v.calCursor && typeof v.calCursor.y === "number" && typeof v.calCursor.m === "number" &&
+            v.calCursor.m >= 0 && v.calCursor.m <= 11) {
+          state.calCursor = { y: v.calCursor.y, m: v.calCursor.m };
+        }
+        saveView();
+      }
+
       /* ---- Themes: 4 user-choosable skins, Rose Garden is the default. ---- */
       var THEMES = ["classic", "rose", "light", "forest"];
       if (THEMES.indexOf(state.settings.theme) === -1) state.settings.theme = "rose";
@@ -1535,6 +1623,7 @@
         });
         document.getElementById("cal-open").addEventListener("click", function () { pickDate(state.selectedDate, true); });
         saveJournal();
+        saveView();
       }
       function moveCal(delta) {
         var d = new Date(state.calCursor.y, state.calCursor.m + delta, 1);
@@ -2166,6 +2255,7 @@
           });
         });
         saveJournal();
+        saveView();
       }
 
       function renderLibDetail() {
@@ -2196,6 +2286,7 @@
           pickDate(date, true);
         });
         saveJournal();
+        saveView();
       }
 
       /* ============ Timer full screen ============ */
@@ -2401,6 +2492,7 @@
         var mb = document.getElementById("more-back");
         if (mb) mb.addEventListener("click", function () { state.moreView = null; render(); });
         saveJournal();
+        saveView();
       }
 
 
@@ -2415,6 +2507,10 @@
         renderHeader();
       }, 1000);
 
+      /* Restore the remembered view BEFORE the first render, while the
+         splash still covers the screen, so the splash reveals the
+         saved view — never a flash of Home first. */
+      restoreView();
       render();
       wireMusicBar();
       if (state.settings.pinHash) showLockScreen();
